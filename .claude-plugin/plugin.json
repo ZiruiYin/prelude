@@ -1,0 +1,8 @@
+{
+  "name": "prelude",
+  "version": "0.1.0",
+  "description": "Draw a screen, point instructions at its parts, and have an agent build the prototype beside your drawing. Everything is saved in a folder of your project.",
+  "author": {
+    "name": "Zirui Yin"
+  }
+}

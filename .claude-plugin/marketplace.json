@@ -1,0 +1,14 @@
+{
+  "name": "prelude",
+  "owner": {
+    "name": "Zirui Yin"
+  },
+  "description": "Prelude, a drawing page for prototypes, for Claude Code.",
+  "plugins": [
+    {
+      "name": "prelude",
+      "source": "./",
+      "description": "Draw a screen and have an agent build the prototype, inside your project."
+    }
+  ]
+}
