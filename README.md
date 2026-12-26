@@ -6,6 +6,8 @@ I’d often get halfway through describing a user interface to Claude and think,
 
 Needs Claude Code, and Node 22.12 or later.
 
+Prelude has only been tested on Windows. Mac and Linux are not tested yet.
+
 ```
 /plugin install prelude --marketplace ZiruiYin/prelude
 ```
