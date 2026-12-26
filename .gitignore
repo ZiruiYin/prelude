@@ -1,1 +1,3 @@
 node_modules/
+# Designs made while trying Prelude on itself.
+/design/

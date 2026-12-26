@@ -134,6 +134,13 @@ button:disabled {
   letter-spacing: -0.01em;
 }
 
+.home-version {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--graphite);
+}
+
 .home-head p {
   max-width: 46ch;
   margin: 16px 0 0;

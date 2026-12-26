@@ -3,12 +3,12 @@
   "owner": {
     "name": "Zirui Yin"
   },
-  "description": "Prelude, a drawing page for prototypes, for Claude Code.",
+  "description": "A Claude plugin that turns annotated interface sketches into prototypes.",
   "plugins": [
     {
       "name": "prelude",
       "source": "./",
-      "description": "Draw a screen and have an agent build the prototype, inside your project."
+      "description": "A Claude plugin that turns annotated interface sketches into prototypes."
     }
   ]
 }

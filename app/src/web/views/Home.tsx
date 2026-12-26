@@ -41,7 +41,9 @@ export function Home({ place, onOpen }: { place: Place | null; onOpen(id: string
   return (
     <main className="home">
       <header className="home-head">
-        <h1>Prelude</h1>
+        <h1>
+          Prelude {place && <span className="home-version">v{place.version}</span>}
+        </h1>
         <p>Draw a screen, point instructions at its parts, and an agent builds the prototype beside your drawing.</p>
         {place && (
           <p className="home-place">

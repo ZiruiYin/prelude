@@ -1,8 +1,10 @@
 /** What the page and the server say to each other. */
 import type { Draft } from './draft.js';
 
-/** What the page shows about where it was opened. */
+/** What the page shows about where it was opened, and which Prelude it is. */
 export interface Place {
+  /** The version of the plugin, such as 0.2.1. */
+  version: string;
   /** The name of the project's folder. */
   project: string;
   /** The designs folder, in full. */

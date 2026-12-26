@@ -120,6 +120,8 @@ try {
   let page = await newPage(url);
   await page.getByText("Designs for Ann's Shöp app").waitFor();
   assert.equal(await page.title(), "Ann's Shöp app - Prelude");
+  const { version } = JSON.parse(readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')) as { version: string };
+  assert.equal(await page.locator('h1').textContent(), `Prelude v${version}`);
   await shot(page, '1-home');
   await page.fill('#new-project', 'Settings dialog');
   await page.click('text=Start drawing');

@@ -1,7 +1,7 @@
 {
   "name": "prelude",
-  "version": "0.2.0",
-  "description": "Draw a screen, point instructions at its parts, and have an agent build the prototype beside your drawing. Everything is saved in a folder of your project.",
+  "version": "0.2.1",
+  "description": "A Claude plugin that turns annotated interface sketches into prototypes.",
   "author": {
     "name": "Zirui Yin"
   }

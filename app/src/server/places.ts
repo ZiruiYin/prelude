@@ -1,5 +1,5 @@
 /** Where everything is: Prelude itself, the project it was opened on, and the folder the designs are saved in. */
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -24,6 +24,8 @@ function needed(name: 'root' | 'project' | 'folder' | 'cache' | 'port'): string 
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** The whole plugin, with the packages it uses. */
 export const PLUGIN = path.dirname(APP);
+/** The version of the plugin, as Claude Code knows it. */
+export const { version: VERSION } = JSON.parse(readFileSync(path.join(PLUGIN, '.claude-plugin', 'plugin.json'), 'utf8')) as { version: string };
 
 /** The project the designs are for. Prelude reads it and never changes it, apart from the designs folder. */
 export const PROJECT = realpathSync.native(needed('project'));

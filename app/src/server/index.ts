@@ -12,7 +12,7 @@ import { PROTOTYPE_BASE, type Place, type ProjectDetail } from '../shared/protoc
 import { buildPrompt, isBusy, startTurn, stopAllTurns, stopTurn } from './agent.js';
 import { publish, subscribe } from './events.js';
 import { expectPage, whenClosed } from './lifetime.js';
-import { APP, CACHE, DESIGNS, PLUGIN, PORT, PROJECT, isInside } from './places.js';
+import { APP, CACHE, DESIGNS, PLUGIN, PORT, PROJECT, VERSION, isInside } from './places.js';
 import { changedSince, ensureScaffold, hasPrototype, reportRuntime } from './prototype.js';
 import {
   BadRequestError,
@@ -73,7 +73,7 @@ async function api(req: IncomingMessage, res: ServerResponse, pathname: string):
   const parts = pathname.split('/').filter(Boolean).slice(1); // after "api"
 
   if (parts[0] === 'info' && method === 'GET') {
-    const place: Place = { project: path.basename(PROJECT) || PROJECT, folder: DESIGNS };
+    const place: Place = { version: VERSION, project: path.basename(PROJECT) || PROJECT, folder: DESIGNS };
     return send(res, 200, place);
   }
   // open.mjs found Prelude already running here, and is about to show the page again.
