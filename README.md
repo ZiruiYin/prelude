@@ -1,8 +1,8 @@
 # Prelude
 
 Draw a screen, point instructions at its parts, and an agent builds the prototype beside your
-drawing. Prelude is a plugin for Claude Code: it opens on the project you are in and saves
-everything in a folder there.
+drawing. Prelude is a plugin for Claude Code: it opens on the project you are in, or on one inside
+it, and saves everything in a folder there.
 
 ## Install
 
@@ -27,11 +27,16 @@ In a project, type:
 ```
 
 Your browser opens on the project's designs. The first time, this makes a `design` folder in the
-project. `/prelude:design some/folder` uses another folder.
+project.
+
+If you started Claude in a bigger directory, name the project you mean: `/prelude:design apps/web`
+opens on `apps/web` and saves in `apps/web/design`. The directory has to exist. You can also just
+tell Claude, as in "open Prelude on the web app". Claude is told to open Prelude only when you ask
+for it.
 
 **Closing the page stops Prelude**, even if its agent is still building. Nothing else stops it: not
-ending the Claude session, and not closing the terminal. Everything up to then is saved, and
-`/prelude:design` opens it again where you left it.
+ending the Claude session, and not closing the terminal. Everything up to then is saved, and opening
+it again on the same project shows it where you left it.
 
 1. **Draw.** Rectangles, ellipses, lines, arrows and text. Double-click a shape to type inside it.
    Text is literal: it appears in the prototype as written.
@@ -68,8 +73,10 @@ Each design is a folder in `design/`:
 
 It is Claude Code, run through the Claude Agent SDK with your own login, so every build and message
 uses your account. It can read the design and the project around it, so a prototype can match an app
-that already exists. It can write only inside `prototype/src`. It has no shell, and loads none of
-your Claude Code settings, so rules in them about what Claude may read do not reach it.
+that already exists. If you opened Prelude on a project inside a bigger directory, it can read all of
+the directory you started Claude in, for what the project shares with the rest. It can write only
+inside `prototype/src`. It has no shell, and loads none of your Claude Code settings, so rules in
+them about what Claude may read do not reach it.
 
 It does not know what you said in your Claude session, and your session does not know what you said
 to it. The design folder is what they share.
@@ -79,7 +86,7 @@ to it. The design folder is what they share.
 | Path | What it is |
 |---|---|
 | `skills/design/SKILL.md` | What `/prelude:design` runs, and what Claude is told about designs |
-| `open.mjs` | Starts Prelude for a folder, or finds it running, and opens the browser |
+| `open.mjs` | Starts Prelude for a project, or finds it running, and opens the browser |
 | `app/src/shared/` | The draft format, geometry, text layout, the brief, and what the page and server say to each other |
 | `app/src/server/` | One Node server: the API, the event stream, the agent, and two Vite servers, one for the page and one for every prototype (kept apart so a prototype reloading never reloads the page). `lifetime.ts` is what stops it |
 | `app/src/web/` | The page: `editor/` is the canvas, our own React and SVG editor |

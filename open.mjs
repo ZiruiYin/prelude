@@ -1,6 +1,9 @@
 // Opens Prelude's page for a project, starting Prelude if it is not running there yet.
 //
-//   node open.mjs <project> [designs folder]
+//   node open.mjs <root> [directory]
+//
+// The root is where the Claude session was started. The directory is the project in it to design for,
+// from the root or in full, and is the root itself if left out. Designs are saved in its design folder.
 //
 // Prelude runs by itself, apart from the Claude session that opened it, until its page is closed.
 // What this prints is read by Claude, and it always ends without an error code: a skill whose
@@ -9,7 +12,7 @@
 // PRELUDE_NO_BROWSER=1 leaves the browser alone and only prints the address.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -69,7 +72,7 @@ async function findRunning(first, folder) {
   return at < 0 ? null : ports[at];
 }
 
-async function start(project, folder, cache, first) {
+async function start(root, project, folder, cache, first) {
   installPackages();
   const claude = findClaude();
   mkdirSync(cache, { recursive: true });
@@ -77,7 +80,7 @@ async function start(project, folder, cache, first) {
   const log = openSync(logFile, 'w');
   const tsx = path.join(PLUGIN, 'node_modules', 'tsx', 'dist', 'cli.mjs');
   const server = path.join(PLUGIN, 'app', 'src', 'server', 'index.ts');
-  const child = spawn(process.execPath, [tsx, server, '--project', project, '--folder', folder, '--cache', cache, '--port', String(first)], {
+  const child = spawn(process.execPath, [tsx, server, '--root', root, '--project', project, '--folder', folder, '--cache', cache, '--port', String(first)], {
     cwd: PLUGIN,
     detached: true,
     windowsHide: true,
@@ -101,6 +104,13 @@ async function start(project, folder, cache, first) {
   throw new Trouble(`Prelude did not start. The end of ${logFile}:\n${readFileSync(logFile, 'utf8').trim().slice(-1500)}`);
 }
 
+/** The project to design for. It is never made here: a mistyped name would start an empty project. */
+function findProject(root, given) {
+  const wanted = path.resolve(root, given.trim().replace(/^~(?=$|[\\/])/, os.homedir()));
+  if (!statSync(wanted, { throwIfNoEntry: false })?.isDirectory()) throw new Trouble(`There is no directory ${wanted}. Nothing was made.`);
+  return realpathSync.native(wanted);
+}
+
 function openBrowser(url) {
   if (process.env.PRELUDE_NO_BROWSER) return;
   const [command, ...args] = WINDOWS ? ['rundll32', 'url.dll,FileProtocolHandler', url] : process.platform === 'darwin' ? ['open', url] : ['xdg-open', url];
@@ -114,9 +124,9 @@ try {
   const [major, minor] = process.versions.node.split('.').map(Number);
   if (major < 22 || (major === 22 && minor < 12)) throw new Trouble(`Prelude needs Node 22.12 or later, and this computer has ${process.versions.node}.`);
 
-  const project = realpathSync.native(process.argv[2] ?? process.cwd());
-  const given = process.argv.slice(3).join(' ').trim().replace(/^~(?=$|[\\/])/, os.homedir());
-  const wanted = path.resolve(project, given || 'design');
+  const root = realpathSync.native(process.argv[2] ?? process.cwd());
+  const project = findProject(root, process.argv.slice(3).join(' '));
+  const wanted = path.join(project, 'design');
   const isNew = !existsSync(wanted);
   mkdirSync(wanted, { recursive: true });
   const folder = realpathSync.native(wanted);
@@ -128,10 +138,11 @@ try {
 
   const running = await findRunning(first, folder);
   if (running) await ask(running, 'POST', 'expect');
-  const port = running ?? (await start(project, folder, cache, first));
+  const port = running ?? (await start(root, project, folder, cache, first));
   const url = `http://127.0.0.1:${port}/`;
   openBrowser(url);
   console.log(`Prelude is open at ${url}${running ? ' (it was already running)' : ''}`);
+  console.log(`Project: ${project}`);
   console.log(`Designs folder: ${folder}${isNew ? ' (new)' : ''}`);
 } catch (error) {
   console.log(`Prelude did not open. ${error instanceof Trouble ? error.message : error.stack}`);

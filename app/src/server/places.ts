@@ -1,4 +1,4 @@
-/** Where everything is: Prelude itself, the project it was opened in, and the folder the designs are saved in. */
+/** Where everything is: Prelude itself, the project it was opened on, and the folder the designs are saved in. */
 import { mkdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({
   options: {
+    root: { type: 'string' },
     project: { type: 'string' },
     folder: { type: 'string' },
     cache: { type: 'string' },
@@ -13,7 +14,7 @@ const { values } = parseArgs({
   },
 });
 
-function needed(name: 'project' | 'folder' | 'cache' | 'port'): string {
+function needed(name: 'root' | 'project' | 'folder' | 'cache' | 'port'): string {
   const value = values[name];
   if (!value) throw new Error(`Prelude is started by open.mjs, which gives it --${name}.`);
   return value;
@@ -24,8 +25,15 @@ export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 /** The whole plugin, with the packages it uses. */
 export const PLUGIN = path.dirname(APP);
 
-/** The project the person is working in. Prelude reads it and never changes it, apart from the designs folder. */
+/** The project the designs are for. Prelude reads it and never changes it, apart from the designs folder. */
 export const PROJECT = realpathSync.native(needed('project'));
+
+const root = realpathSync.native(needed('root'));
+/**
+ * What the build agent may read: all of the directory the Claude session was started in, as a project
+ * in it can share code with the others. A project somewhere else is read alone.
+ */
+export const READABLE = isInside(PROJECT, root) ? root : PROJECT;
 
 mkdirSync(needed('folder'), { recursive: true });
 /** The designs folder. Everything Prelude saves is in here. */

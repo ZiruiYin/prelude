@@ -14,9 +14,16 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { type ChatEntry, DEFAULT_MODEL, MODELS } from '../shared/protocol.js';
 import { publish } from './events.js';
-import { PROJECT, isInside } from './places.js';
+import { PROJECT, READABLE, isInside } from './places.js';
 import { MANAGED_FILES, checkPrototype, prototypeDir } from './prototype.js';
 import { appendChat, projectDir, readMeta, updateMeta } from './store.js';
+
+/** Said only when the project is one part of what the agent may read. */
+const SURROUNDINGS =
+  READABLE === PROJECT
+    ? ''
+    : `
+- That project is one part of ${READABLE}, and you can read the rest of it too. Start in the project itself, and go outside it for what it takes from there, such as shared components, colours or type. The other projects there are not what you are designing for.`;
 
 const RULES = `You are the build agent inside Prelude. A person draws a screen on a canvas, and you turn the drawing into a working prototype. They read your replies in a narrow panel beside the prototype, which reloads by itself as you write files.
 
@@ -31,7 +38,7 @@ How to read a drawing:
 - The drawing is a wireframe. Plain boxes and greys mean the look is not decided, so give the prototype a considered, finished look of your own. Keep any colour the person clearly chose on purpose.
 
 The project around the design:
-- The design is for a project the person is working on, in ${PROJECT}. You can read its files by their full path, and you cannot change them.
+- The design is for a project the person is working on, in ${PROJECT}. You can read its files by their full path, and you cannot change them.${SURROUNDINGS}
 - Look there when the person or an instruction refers to it, or when the screen clearly belongs to an app that already exists there: take its colours, type, names and wording from the code instead of inventing them. If the project has nothing that bears on the screen, do not go through it.
 - The prototype stands alone. Copy what you need into prototype/src as your own simple version, and never import the project's files.
 
@@ -66,7 +73,7 @@ function gate(id: string): CanUseTool {
       // A file pattern can name a folder too: what comes before its first wildcard.
       const start = toolName === 'Glob' && typeof input.pattern === 'string' ? (input.pattern.split(/[*?[{]/)[0] ?? '') : '';
       const looked = path.resolve(target ?? root, start);
-      if (!isInside(looked, root) && !isInside(looked, PROJECT)) return deny('You can only read inside this design and the project around it.');
+      if (!isInside(looked, root) && !isInside(looked, READABLE)) return deny('You can only read inside this design and the project around it.');
       return allow;
     }
     return deny(`${toolName} is not available here.`);
@@ -77,7 +84,7 @@ function toolDetail(id: string, name: string, input: Record<string, unknown>): s
   const file = input.file_path ?? input.path;
   if (typeof file === 'string') {
     const full = path.resolve(projectDir(id), file);
-    const relative = path.relative(isInside(full, projectDir(id)) ? projectDir(id) : PROJECT, full).replaceAll('\\', '/') || '.';
+    const relative = path.relative(isInside(full, projectDir(id)) ? projectDir(id) : READABLE, full).replaceAll('\\', '/') || '.';
     return typeof input.pattern === 'string' ? `${input.pattern} in ${relative}` : relative;
   }
   if (typeof input.pattern === 'string') return input.pattern;

@@ -1,22 +1,27 @@
 ---
 name: design
-description: Open Prelude on this project. Draw a screen in the browser, and an agent there builds the prototype. Everything is saved in the project's design folder.
-argument-hint: "[folder, if not design]"
-disable-model-invocation: true
+description: Open Prelude, a page in the browser where the person draws a screen and an agent there builds the prototype. Use only when they ask for Prelude, not for design work in general. To open it on one project inside a bigger root, pass that project's directory as the only argument, from the root or in full, such as apps/web. Pass the project itself, not the design folder in it. With no argument it opens on the root.
+argument-hint: "[project directory, if not this one]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/open.mjs" *)
 ---
 
-The person asked for Prelude, a drawing page for this project. This command opened it:
+The person asked for Prelude, a drawing page for a project. This command opened it:
 
 ```!
 node "${CLAUDE_PLUGIN_ROOT}/open.mjs" "${CLAUDE_PROJECT_DIR}" "$ARGUMENTS"
 ```
 
-Tell them, in a sentence or two, the address and the folder. If it did not open, say why in plain words and what would fix it. Then stop: they draw in the browser, and an agent on that page builds the prototypes. Do not draw, build or open anything yourself, and do not wait for them.
+If it says there is no such directory, find the one they meant and open Prelude on it with the command below, in place of DIRECTORY. If more than one fits, ask which. Never make the directory yourself.
 
-Prelude stops by itself when its page is closed, even if its agent is still building. Everything up to then is saved. Typing `/prelude:design` again opens it where they left it.
+`node "${CLAUDE_PLUGIN_ROOT}/open.mjs" "${CLAUDE_PROJECT_DIR}" "DIRECTORY"`
+
+Tell them, in a sentence or two, the address and the designs folder. If it did not open, say why in plain words and what would fix it. Then stop: they draw in the browser, and an agent on that page builds the prototypes. Do not draw or build anything yourself, and do not wait for them.
+
+Prelude stops by itself when its page is closed, even if its agent is still building. Everything up to then is saved. Opening it again on the same directory shows it where they left it.
 
 ## What is in the designs folder
+
+It is the `design` folder of the project Prelude was opened on.
 
 Use this if they later ask you about a design or a prototype. Each design has its own folder:
 

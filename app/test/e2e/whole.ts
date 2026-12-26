@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { type Page, chromium } from 'playwright-core';
+import { type Locator, type Page, chromium } from 'playwright-core';
 import type { Draft, InstructionElement, ShapeElement } from '../../src/shared/draft.js';
 import type { ChatEntry, ProjectDetail, ProjectMeta } from '../../src/shared/protocol.js';
 
@@ -45,10 +45,13 @@ put('postcss.config.js', 'module.exports = { plugins: { "not-installed": {} } };
 put('.env', 'VITE_SECRET=no');
 put('node_modules/react/package.json', '{ "name": "react", "version": "1.0.0", "main": "index.js" }');
 put('node_modules/react/index.js', 'throw new Error("This is the React of the project, not of Prelude.");');
+// A project inside it, and code that one shares.
+put('apps/web/package.json', '{ "name": "web" }');
+put('packages/ui/colours.ts', 'export const brand = "#0a7";');
 
-async function open(): Promise<{ url: string; said: string }> {
+async function open(directory = ''): Promise<{ url: string; said: string }> {
   const env = { ...process.env, PRELUDE_NO_BROWSER: '1', CLAUDE_CODE_EXECPATH: path.join(here, 'stand-in-claude.mjs') };
-  const { stdout } = await promisify(execFile)(process.execPath, [path.join(plugin, 'open.mjs'), project, ''], { env });
+  const { stdout } = await promisify(execFile)(process.execPath, [path.join(plugin, 'open.mjs'), project, directory], { env });
   const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(stdout)?.[0];
   if (!url) throw new Error(stdout);
   return { url, said: stdout };
@@ -87,6 +90,7 @@ const newPage = async (url: string): Promise<Page> => {
   await page.goto(url);
   return page;
 };
+const sheetOf = (page: Page): Locator => page.locator('svg.sheet');
 const shot = async (page: Page, name: string): Promise<void> => {
   if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`) });
 };
@@ -103,6 +107,11 @@ try {
   assert.match(again.said, /already running/);
   ok('opens on a project, makes its design folder, and is not started twice');
 
+  await assert.rejects(open('apps/wbe'), /There is no directory .*wbe\. Nothing was made/);
+  await assert.rejects(open('package.json'), /There is no directory/);
+  assert.deepEqual(readdirSync(path.join(project, 'apps')), ['web']);
+  ok('does not open on a directory that is not there, and does not make it');
+
   const asWebsite = await fetch(`${url}api/info`, { headers: { Origin: 'https://example.com' } });
   assert.equal(asWebsite.status, 403);
   ok('refuses other websites');
@@ -114,7 +123,7 @@ try {
   await shot(page, '1-home');
   await page.fill('#new-project', 'Settings dialog');
   await page.click('text=Start drawing');
-  const sheet = page.locator('svg.sheet');
+  const sheet = sheetOf(page);
   await sheet.waitFor();
   const origin = (await sheet.boundingBox())!;
   const at = (x: number, y: number): [number, number] => [origin.x + x, origin.y + y];
@@ -223,8 +232,33 @@ try {
 
   const meta = JSON.parse(readFileSync(path.join(design, 'project.json'), 'utf8')) as ProjectMeta & Partial<ProjectDetail>;
   assert.equal(meta.revision, 1);
-  assert.deepEqual(readdirSync(project).sort(), ['.env', 'design', 'node_modules', 'package.json', 'postcss.config.js', 'tsconfig.json']);
+  assert.deepEqual(readdirSync(project).sort(), ['.env', 'apps', 'design', 'node_modules', 'package.json', 'packages', 'postcss.config.js', 'tsconfig.json']);
   ok('leaves the rest of the project alone');
+
+  // A project inside the root
+  const inside = await open('apps/web');
+  assert.notEqual(inside.url, url);
+  assert.deepEqual(readdirSync(path.join(project, 'apps', 'web')).sort(), ['design', 'package.json']);
+  page = await newPage(inside.url);
+  await page.getByText('Designs for web').waitFor();
+  await page.fill('#new-project', 'Basket');
+  await page.click('text=Start drawing');
+  await sheetOf(page).waitFor();
+  const mayRead = async (file: string): Promise<string> => {
+    await page.fill('.panel-form textarea', `May you read ${file} ?`);
+    await page.click('.panel-form button[type="submit"]');
+    const answer = page.locator('.entry').getByText(`${file} is `);
+    await answer.waitFor();
+    await page.locator('.entry-working').waitFor({ state: 'detached' });
+    return (await answer.textContent())!.trim();
+  };
+  // From the design's own folder, apps/web/design/basket.
+  assert.match(await mayRead('../../package.json'), /is allowed/);
+  assert.match(await mayRead('../../../../packages/ui/colours.ts'), /is allowed/);
+  assert.match(await mayRead('../../../../../elsewhere.txt'), /is refused/);
+  await page.close();
+  await until('Prelude to stop on the project inside too', async () => !(await isRunning(inside.url)));
+  ok('opens on a project inside the root, where its agent can read all of the root and nothing outside it');
   console.log('All passed.');
 } catch (error) {
   console.log(`Failed: ${(error as Error).message}`);
