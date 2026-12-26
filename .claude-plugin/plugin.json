@@ -4,5 +4,6 @@
   "description": "A Claude plugin that turns annotated interface sketches into prototypes.",
   "author": {
     "name": "Zirui Yin"
-  }
+  },
+  "license": "MIT"
 }
